@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Orbit Lounge VR</title>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>window.__e=[];addEventListener('error',function(e){var t=e.target;window.__e.push(t&&t.src?'blocked: '+t.src:(e.message||'error')+' '+String(e.filename||'').split('/').pop()+':'+e.lineno)},true)</script>
+<script src="https://cdn.jsdelivr.net/npm/aframe@1.5.0/dist/aframe.min.js"></script>
+<script>window.AFRAME||document.write('<script src="https://aframe.io/releases/1.5.0/aframe.min.js"><\/script>')</script>
+<script>window.AFRAME||document.write('<script src="https://fastly.jsdelivr.net/npm/aframe@1.5.0/dist/aframe.min.js"><\/script>')</script>
+<script>window.AFRAME||document.write('<script src="https://unpkg.com/aframe@1.5.0/dist/aframe.min.js"><\/script>')</script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<script>
+/* Spotify may finish loading before the main script runs, so catch its callback here */
+window.__spQ=null;
+window.onSpotifyIframeApiReady=function(a){window.__spQ=a;if(window.__spReady)window.__spReady(a)};
+</script>
+<script src="https://open.spotify.com/embed/iframe-api/v1" async></script>
+<script>
+window.addEventListener('DOMContentLoaded',function(){
+  if(!window.AFRAME){
+    document.body.insertAdjacentHTML('afterbegin','<div style="position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:#02030a;color:#e6ecff;font:18px system-ui">A-Frame could not load. Open this page in Chrome from an https:// address (like GitHub Pages) with an internet connection.<small style="opacity:.7;font-size:12px;margin-top:12px">'+(window.__e||[]).join(' | ').replace(/</g,'&lt;')+'</small></div>');
+  }
+});
+</script>
+<style>
+html,body{margin:0;height:100%;background:#02030a;overflow:hidden;color:#e6ecff;font-family:system-ui,-apple-system,sans-serif;overscroll-behavior:none}
+a-scene{position:fixed;inset:0;touch-action:none}
+#ui{position:fixed;inset:0;display:flex;pointer-events:none;z-index:10}
+.eye{position:relative;flex:1;overflow:hidden}
+.eye.r{display:none}
+body.vr .eye.r{display:block}
+.cam{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none;will-change:transform;translate:var(--sx,0px) 0}
+.p{position:absolute;left:0;top:0;box-sizing:border-box;pointer-events:auto;background:rgba(8,12,30,.90);border:1px solid #6f8dff66;border-radius:22px}
+.p iframe,.sp-wrap{display:block;width:100%;border:0;background:#000;border-radius:20px 20px 0 0}
+.sp-wrap{height:480px}
+.bar,.row{display:flex;flex-wrap:wrap;gap:10px;padding:10px 14px}
+.p h3{margin:0;padding:14px 18px 4px;font:600 26px/1.2 Georgia,serif;letter-spacing:.02em}
+button{font:600 22px system-ui,sans-serif;color:#e6ecff;background:#18224d;border:1px solid #6f8dff88;border-radius:12px;padding:10px 16px;transition:transform .15s,background .15s;cursor:pointer}
+button.hot{background:#3552d6;transform:scale(1.07);box-shadow:0 0 22px #8fd8ff}
+.q,.nt{box-sizing:border-box;width:calc(100% - 28px);margin:6px 14px;background:#0c1330;color:#e6ecff;border:1px solid #6f8dff55;border-radius:10px;font:20px system-ui,sans-serif;padding:10px}
+.nt{height:80px;resize:none}
+.cur{position:absolute;left:calc(50% + var(--sx,0px));top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;box-sizing:border-box;border:2px solid #fff;background:conic-gradient(#8fd8ff var(--p,0%),transparent 0);box-shadow:0 0 0 1px #000,0 0 10px #000;pointer-events:none}
+.cur::after{content:"";position:absolute;inset:9px;border-radius:50%;background:#fff}
+#hud{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));z-index:20;pointer-events:auto;font-size:18px}
+#tip{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:#8d9bd6;z-index:20;pointer-events:none}
+body.vr #hud,body.vr #fbtn,body.vr #ebtn,body.vr #hbtn,body.vr #tip,body.vr #diag{display:none}
+.kb .row{flex-wrap:nowrap;justify-content:center;gap:8px;padding:5px 0}
+.kb button{width:68px;height:62px;padding:0;font-size:30px}
+.kb button.w{width:150px;font-size:20px}
+.vo{display:none}body.vr .vo{display:inline-block}
+.res{flex-direction:column;flex-wrap:nowrap;min-height:170px;gap:6px}
+.res button{width:100%;text-align:left;font-size:18px;padding:8px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{font-size:18px;color:#9db0ff;padding:6px 2px}
+#diag{position:fixed;left:0;right:0;bottom:calc(54px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:#ffd27a;z-index:20;pointer-events:none}
+#rot{display:none;position:fixed;inset:0;z-index:60;background:#02030a;color:#e6ecff;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:22px;line-height:1.4}
+@media (orientation:portrait){body.vr #rot{display:flex}}
+#ebtn{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(120px + env(safe-area-inset-top));z-index:20;pointer-events:auto;font-size:16px}
+#pass{display:none;position:fixed;inset:0;z-index:0;background:#000}
+body.pass #pass{display:flex}
+.pv{flex:1;min-width:0;height:100%;object-fit:cover}
+.pv2{display:none}
+body.vr .pv2{display:block}
+#fbtn{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(170px + env(safe-area-inset-top));z-index:20;pointer-events:auto;font-size:16px}
+#hbtn{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(70px + env(safe-area-inset-top));z-index:20;pointer-events:auto;font-size:16px}
+.sv{font-size:15px;color:#9db0ff;white-space:nowrap}
+.spph{height:480px;display:flex;align-items:center;justify-content:center;text-align:center;color:#9db0ff;font-size:24px;line-height:1.6}
+body.flat .eye.l{overflow:auto;pointer-events:auto}
+body.flat .cam{position:static;display:flex;flex-direction:column;gap:14px;padding:70px 12px 90px;transform:none!important;pointer-events:auto}
+body.flat .p{position:relative!important;left:auto!important;top:auto!important;width:100%!important;height:auto!important;transform:none!important;flex:none}
+body.flat .p iframe{height:56vw!important;min-height:200px}
+body.flat .sp-wrap,body.flat .sp-wrap iframe{height:380px!important}
+body.flat .kb,body.flat .cur{display:none!important}
+.hand{display:none;position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:rgba(143,216,255,.35);border:3px solid #8fd8ff;box-sizing:border-box;box-shadow:0 0 12px #000;pointer-events:none;transition:transform .08s,background .08s}
+.hand.pinch{background:#ff4d8d;border-color:#fff;transform:scale(.82)}
+#hvid{display:none}
+</style>
+</head>
+<body>
+<div id="pass"><video class="pv" muted playsinline autoplay></video><video class="pv pv2" muted playsinline autoplay></video></div>
+<video id="hvid" muted playsinline autoplay></video>
+<a-scene vr-mode-ui="enabled:false" background="color:#02030a" renderer="antialias:false;alpha:true" loading-screen="enabled:false" css3d>
+  <a-entity id="env">
+  <a-entity stars></a-entity>
+  <a-circle radius="9" rotation="-90 0 0" material="shader:flat;color:#070b1e"></a-circle>
+  <a-ring radius-inner="2.2" radius-outer="2.23" rotation="-90 0 0" position="0 .01 0" material="shader:flat;color:#5b7bff"></a-ring>
+  <a-ring radius-inner="4.5" radius-outer="4.52" rotation="-90 0 0" position="0 .01 0" material="shader:flat;color:#7a4bff"></a-ring>
+  <a-sphere position="-26 12 -36" radius="14" material="shader:flat;color:#3b1d7a;opacity:.25;transparent:true"></a-sphere>
+  <a-sphere position="32 5 -30" radius="10" material="shader:flat;color:#0b4a7a;opacity:.25;transparent:true"></a-sphere>
+  <a-cylinder position="0 1.6 0" radius="2.6" height="1.35" open-ended="true" theta-start="159" theta-length="42" material="shader:flat;color:#4a6bff;opacity:.22;transparent:true;side:double"></a-cylinder>
+  <a-cylinder position="0 1.6 0" radius="2.6" height="1.45" open-ended="true" theta-start="200" theta-length="28" material="shader:flat;color:#7a4bff;opacity:.22;transparent:true;side:double"></a-cylinder>
+  <a-cylinder position="0 1.6 0" radius="2.6" height="1.45" open-ended="true" theta-start="132" theta-length="28" material="shader:flat;color:#2bb5ff;opacity:.22;transparent:true;side:double"></a-cylinder>
+  </a-entity>
+  <a-entity camera="fov:75;near:.1;far:200" head position="0 1.6 0"></a-entity>
+</a-scene>
+
+<div id="ui"><div class="eye l"></div><div class="eye r"></div></div>
+<button id="hud" data-a="vr-on">VR Mode</button>
+<button id="hbtn" data-a="hand">Hand: off</button>
+<button id="ebtn" data-a="env">View: space</button>
+<button id="fbtn" data-a="flat">Flat mode: off</button>
+<div id="diag"></div>
+<div id="rot">Turn your phone sideways to landscape (switch on auto-rotate), then slide it into the headset.</div>
+<div id="tip">Tilt to look around. Aim the dot at a button for 1.5 s, pinch with your index finger and thumb in Hand mode, or tilt your head right to click and left to play/pause.</div>
+
+<script>
+const THREE = AFRAME.THREE, K = 500, EY = 1.6, R = 2.4, IPD = 0.064;
+let VR = false;
+const D = {
+  yt: 'jfKfPfyJRdk',
+  sp: 'spotify:playlist:37i9dQZF1DWZeKCadgRdKQ',
+  spPath: 'playlist/37i9dQZF1DWZeKCadgRdKQ',
+  n: '', ps: 0, t: 0, m: false, apps: [], rh: '', web: null
+};
+try {
+  D.n = localStorage.getItem('orbit-notes') || '';
+  D.apps = JSON.parse(localStorage.getItem('orbit-apps') || '[]');
+} catch (e) {}
+
+const eyes = [...document.querySelectorAll('.eye')];
+const S = { sensor: false, yt: false, spApi: false, ytErr: 0 };
+const YE = { 2: 'bad video id', 5: 'player error', 100: 'video missing or private', 101: 'embedding disabled by owner', 150: 'embedding disabled by owner', 153: 'missing referrer' };
+let spAPI = null;
+const spCtrl = { l: null, r: null };
+
+/* ---------- Panel placement ---------- */
+const PM = {};
+[['c', 0], ['l', -34], ['r', 34]].forEach(([k, d]) => {
+  const a = d * Math.PI / 180;
+  PM[k] = new THREE.Matrix4().compose(
+    new THREE.Vector3(R * Math.sin(a), EY, -R * Math.cos(a)),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -a, 0)),
+    new THREE.Vector3(1, 1, 1)
+  );
+});
+PM.x = new THREE.Matrix4().compose(
+  new THREE.Vector3(0, 0.45, -1.7),
+  new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.59, 0, 0)),
+  new THREE.Vector3(1, 1, 1)
+);
+const objCSS = m => {
+  const e = m.elements;
+  return `translate(-50%,-50%) matrix3d(${e[0]},${e[1]},${e[2]},${e[3]},${-e[4]},${-e[5]},${-e[6]},${-e[7]},${e[8]},${e[9]},${e[10]},${e[11]},${e[12]*K},${e[13]*K},${e[14]*K},${e[15]})`;
+};
+const camCSS = m => {
+  const e = m.elements;
+  return `matrix3d(${e[0]},${-e[1]},${e[2]},${e[3]},${e[4]},${-e[5]},${e[6]},${e[7]},${e[8]},${-e[9]},${e[10]},${e[11]},${e[12]*K},${-e[13]*K},${e[14]*K},${e[15]})`;
+};
+
+/* ---------- Spotify iFrame API (falls back to a plain embed if it fails to load) ---------- */
+function spReady(api) {
+  spAPI = api;
+  S.spApi = true;
+  mountSpotify('l');
+  if (VR) mountSpotify('r');
+}
+window.__spReady = spReady;
+if (window.__spQ) spReady(window.__spQ);
+
+function mountSpotify(side) {
+  const host = document.getElementById('sp-' + side);
+  if (!host) return;
+  if (side === 'r') { host.innerHTML = '<div class="spph">Music player<br><small>controls are in the left view</small></div>'; return; }
+  if (spCtrl[side] && spCtrl[side].destroy) { try { spCtrl[side].destroy(); } catch (e) {} }
+  spCtrl[side] = null;
+  host.innerHTML = '';
+  if (spAPI) {
+    const el = document.createElement('div');
+    host.appendChild(el);
+    spAPI.createController(el, { uri: D.sp, width: '100%', height: '480' }, ctrl => { spCtrl[side] = ctrl; });
+  } else {
+    host.innerHTML = `<iframe src="https://open.spotify.com/embed/${D.spPath}?utm_source=generator&theme=0" style="width:100%;height:480px;border:0" allow="autoplay;encrypted-media;fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  }
+}
+
+/* ---------- Panel HTML ---------- */
+const ytURL = s => `https://www.youtube.com/embed/${D.yt}?enablejsapi=1&playsinline=1&rel=0&modestbranding=1${/^https?:/.test(location.origin) ? '&origin=' + encodeURIComponent(location.origin) : ''}${s === 'r' ? '&mute=1' : ''}`;
+const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const B = (a, t, v, c) => `<button data-a="${a}"${v != null ? ` data-v="${esc(v)}"` : ''}${c ? ` class="${c}"` : ''}>${t}</button>`;
+const KR = ['1234567890', 'qwertyuiop', 'asdfghjkl-', 'zxcvbnm./:'];
+const appsHTML = () => B('yt', 'YouTube', D.yt) + D.apps.map(a => B('app', esc(a.n), a.u)).join('') + (D.apps.length ? B('rmapps', 'Clear apps') : '');
+
+const tpl = s => `
+<div class="p" data-pos="c" style="width:800px;height:520px">
+  <iframe class="yt" data-side="${s}" src="${D.web || ytURL(s)}" style="height:450px" allow="autoplay;encrypted-media;picture-in-picture;fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  <div class="bar">${B('yp', 'Play / Pause')}${B('yb', '-10 s')}${B('yf', '+10 s')}${B('ym', 'Mute')}</div>
+</div>
+<div class="p" data-pos="l" style="width:450px;height:560px">
+  <div class="sp-wrap" id="sp-${s}"></div>
+  <div class="bar">${B('st', 'Play / Pause music')}</div>
+</div>
+<div class="p" data-pos="r" style="width:460px;height:850px">
+  <h3>Search and apps</h3>
+  <input class="q" placeholder="Paste YouTube/Spotify link or search">
+  <div class="row">${B('go', 'Go')}${B('add', 'Add app')}${B('cq', 'Clear')}</div>
+  <div class="res row"></div>
+  <div class="row">${B('yt', 'Lofi', 'jfKfPfyJRdk')}${B('yt', 'Synthwave', '4xDzrJKXOOY')}${B('yt', 'NASA TV', '21X5lGlDOfg')}</div>
+  <div class="row">${B('sp', 'Deep Focus', 'playlist/37i9dQZF1DWZeKCadgRdKQ')}${B('sp', 'Piano', 'playlist/37i9dQZF1DX4sWSpwq3LiO')}</div>
+  <div class="row apps"></div>
+  <textarea class="nt" placeholder="Notes"></textarea>
+  <div class="row">${B('pin', 'Pin video time')}${B('clr', 'Clear notes')}</div>
+  <div class="row">${B('env', 'Change view')}${B('hand', 'Hand track')}</div>
+</div>
+<div class="p kb" data-pos="x" style="width:830px;height:490px;padding:12px">
+  ${KR.map(r => `<div class="row">${[...r].map(c => B('k', c, c)).join('')}</div>`).join('')}
+  <div class="row">${B('k', 'space', ' ', 'w')}${B('bk', 'Delete', '', 'w')}${B('go', 'Search', '', 'w')}${B('rc', 'Recenter', '', 'w')}${B('vr-off', 'Exit VR', '', 'w vo')}</div>
+  <div class="row">${B('fv', 'Wider', '5', 'w')}${B('fv', 'Narrower', '-5', 'w')}${B('sh', 'Apart', '-4', 'w')}${B('sh', 'Together', '4', 'w')}<span class="sv"></span></div>
+</div>`;
+
+const idx = eye => { let k = 0; eye.querySelectorAll('[data-a]').forEach(b => b.dataset.k = k++); };
+const reidx = () => eyes.forEach(idx);
+
+function fill(eye, s) {
+  const prev = document.querySelector('.q');
+  eye.innerHTML = `<div class="cam">${tpl(s)}</div><i class="cur"></i><i class="hand"></i>`;
+  eye.querySelectorAll('.p').forEach(p => p.style.transform = objCSS(PM[p.dataset.pos]));
+  eye.querySelector('.nt').value = D.n;
+  if (prev) eye.querySelector('.q').value = prev.value;
+  eye.querySelector('.res').innerHTML = D.rh;
+  eye.querySelector('.apps').innerHTML = appsHTML();
+  idx(eye);
+  updSV();
+  mountSpotify(s);
+  eye.querySelectorAll('iframe.yt').forEach(f => f.onload = () => ytMsg(f, { event: 'listening', id: 1, channel: 'widget' }));
+}
+
+/* ---------- YouTube postMessage sync ---------- */
+const ytMsg = (f, o) => f && f.contentWindow && f.contentWindow.postMessage(JSON.stringify(o), '*');
+const cmd = (f, func, args = []) => ytMsg(f, { event: 'command', func, args });
+const ytf = () => document.querySelectorAll('iframe.yt');
+let slaveT = 0, lastSync = 0;
+
+addEventListener('message', e => {
+  let d;
+  try { d = JSON.parse(e.data); } catch (_) { return; }
+  if (d.event === 'onError') { const m0 = ytf()[0]; if (m0 && e.source === m0.contentWindow) S.ytErr = d.info; return; }
+  if (d.event !== 'infoDelivery' || !d.info) return;
+  const [m, s] = ytf(), i = d.info;
+  if (m && e.source === m.contentWindow) {
+    S.yt = true;
+    if ('playerState' in i) {
+      D.ps = i.playerState;
+      if (s) {
+        cmd(s, 'mute');
+        cmd(s, i.playerState === 1 ? 'playVideo' : 'pauseVideo');
+      }
+    }
+    if ('currentTime' in i) {
+      D.t = i.currentTime;
+      const now = performance.now();
+      if (s && Math.abs(i.currentTime - slaveT) > 1.2 && now - lastSync > 1500) {
+        lastSync = now;
+        cmd(s, 'seekTo', [i.currentTime, true]);
+      }
+    }
+  } else if (s && e.source === s.contentWindow && 'currentTime' in i) {
+    slaveT = i.currentTime;
+  }
+});
+
+/* ---------- Actions ---------- */
+const setNotes = v => { D.n = v; document.querySelectorAll('.nt').forEach(n => n.value = v); try { localStorage.setItem('orbit-notes', v); } catch (e) {} };
+const fmt = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+const setQ = v => document.querySelectorAll('.q').forEach(i => i.value = v);
+const getQ = () => document.querySelector('.q').value;
+const saveApps = () => { try { localStorage.setItem('orbit-apps', JSON.stringify(D.apps)); } catch (e) {} };
+const renderApps = () => { document.querySelectorAll('.apps').forEach(c => c.innerHTML = appsHTML()); reidx(); };
+
+function res(x) {
+  D.rh = Array.isArray(x)
+    ? x.map(r => B('yt', esc(r.t), r.id)).join('')
+    : `<div class="st">${esc(x || 'Search server timed out. Paste a YouTube/Spotify link directly.')}</div>`;
+  document.querySelectorAll('.res').forEach(c => c.innerHTML = D.rh);
+  reidx();
+}
+
+const SRV = ['https://pipedapi.kavin.rocks', 'https://api.piped.private.coffee', 'https://pipedapi.adminforge.de'];
+async function search(q) {
+  for (const s of SRV) {
+    try {
+      const r = await fetch(`${s}/search?q=${encodeURIComponent(q)}&filter=videos`, { signal: AbortSignal.timeout(6000) });
+      if (!r.ok) continue;
+      const j = await r.json();
+      const it = (j.items || []).filter(x => /v=([\w-]{11})/.test(x.url || '')).slice(0, 4).map(x => ({ id: x.url.match(/v=([\w-]{11})/)[1], t: x.title || 'Video' }));
+      if (it.length) return it;
+    } catch (e) {}
+  }
+  return null;
+}
+
+const RYT = /(?:v=|youtu\.be\/|embed\/|live\/)([\w-]{11})/, RID = /^((?=.*[\dA-Z_-])[\w-]{11})$/, RSP = /spotify\.com\/(?:embed\/)?(playlist|album|artist|track|show)\/(\w+)/;
+function openLink(q) {
+  let m;
+  if ((m = q.match(RYT)) || (m = q.match(RID))) return A.yt(m[1]), 1;
+  if ((m = q.match(RSP))) return A.sp(m[1] + '/' + m[2]), 1;
+  if (/^https?:\/\/\S+$/.test(q) || /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q)) return A.web(/^https?:/.test(q) ? q : 'https://' + q), 1;
+  return 0;
+}
+
+const A = {
+  'vr-on': () => vr(true),
+  'vr-off': () => vr(false),
+  yt: v => { D.yt = v; D.web = null; S.ytErr = 0; ytf().forEach((f, i) => f.src = ytURL(i ? 'r' : 'l')); },
+  web: u => { D.web = u; D.ps = 0; ytf().forEach(f => f.src = u); },
+  sp: v => {
+    D.spPath = v;
+    D.sp = 'spotify:' + v.replace('/', ':');
+    ['l', 'r'].forEach(side => {
+      if (side === 'r' && !VR) return;
+      if (spCtrl[side] && spCtrl[side].loadUri) spCtrl[side].loadUri(D.sp);
+      else mountSpotify(side);
+    });
+  },
+  yp: () => cmd(ytf()[0], D.ps === 1 ? 'pauseVideo' : 'playVideo'),
+  yb: () => cmd(ytf()[0], 'seekTo', [Math.max(0, D.t - 10), true]),
+  yf: () => cmd(ytf()[0], 'seekTo', [D.t + 10, true]),
+  ym: () => cmd(ytf()[0], (D.m = !D.m) ? 'mute' : 'unMute'),
+  st: () => {
+    if (spCtrl.l && spCtrl.l.togglePlay) spCtrl.l.togglePlay();
+    else res('Spotify is still loading. Tap inside the Spotify panel once to play.');
+  },
+  rc: () => window.recenter && window.recenter(),
+  fv: v => { VS.fov = Math.max(60, Math.min(120, VS.fov + (+v))); updSV(); },
+  sh: v => { VS.sx = Math.max(-80, Math.min(80, VS.sx + (+v))); updSV(); },
+  flat: () => { if (VR) return; const on = document.body.classList.toggle('flat'); document.getElementById('fbtn').textContent = 'Flat mode: ' + (on ? 'on' : 'off'); },
+  env: () => setMode(mode === 'space' ? 'home' : 'space'),
+  hand: () => toggleHand(),
+  k: v => setQ(getQ() + v),
+  bk: () => setQ(getQ().slice(0, -1)),
+  cq: () => setQ(''),
+  pin: () => setNotes(D.n + (D.n ? '\n' : '') + 'Pinned ' + fmt(D.t) + ': '),
+  clr: () => setNotes(''),
+  go: async () => {
+    const q = getQ().trim(); if (!q) return;
+    if (openLink(q)) { setQ(''); return; }
+    res('Searching...');
+    res(await search(q));
+  },
+  app: u => openLink(u),
+  add: () => {
+    const q = getQ().trim();
+    if (!/^(https?:\/\/)?[\w-]+(\.[\w-]+)+/.test(q)) return res('Type a link first, then press Add app.');
+    const u = /^https?:/.test(q) ? q : 'https://' + q;
+    let n; try { n = new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return; }
+    if (!D.apps.some(a => a.u === u)) D.apps.push({ n, u });
+    saveApps(); renderApps(); setQ('');
+  },
+  rmapps: () => { D.apps = []; saveApps(); renderApps(); }
+};
+
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-a]');
+  if (b && A[b.dataset.a]) A[b.dataset.a](b.dataset.v);
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (!t.matches || !t.matches('.q,.nt')) return;
+  document.querySelectorAll(t.matches('.q') ? '.q' : '.nt').forEach(x => { if (x !== t) x.value = t.value; });
+  if (t.matches('.nt')) { D.n = t.value; try { localStorage.setItem('orbit-notes', D.n); } catch (_) {} }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('.q')) A.go(); });
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  if (t && t.matches && t.matches('input,textarea')) return;
+  if (e.key === 'Enter') { const b = HT.ht || gt; if (b) b.click(); e.preventDefault(); }
+  else if (e.key === 'Backspace') A.bk();
+  else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) A.k(e.key);
+});
+
+/* ---------- VR Mode ---------- */
+let wl = null;
+async function askMotionPermission() {
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    try { await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+  }
+}
+
+async function vr(on) {
+  if (on) await askMotionPermission();
+  VR = on;
+  if (on) document.body.classList.remove('flat');
+  document.body.classList.toggle('vr', on);
+  if (on) {
+    fill(eyes[1], 'r');
+    try { navigator.wakeLock.request('screen').then(l => wl = l).catch(() => {}); } catch (e) {}
+    try { document.documentElement.requestFullscreen().then(() => screen.orientation.lock('landscape')).catch(() => {}); } catch (e) {}
+  } else {
+    if (spCtrl.r && spCtrl.r.destroy) { try { spCtrl.r.destroy(); } catch (e) {} }
+    spCtrl.r = null;
+    eyes[1].innerHTML = '';
+    try { wl && wl.release(); wl = null; } catch (e) {}
+    try { screen.orientation.unlock(); document.fullscreenElement && document.exitFullscreen(); } catch (e) {}
+  }
+}
+
+/* ---------- Gaze cursor ---------- */
+let gt = null, g0 = 0, fired = false;
+const hot = (b, on) => document.querySelectorAll(`[data-k="${b.dataset.k}"]`).forEach(x => x.classList.toggle('hot', on));
+function gaze(now) {
+  const r = eyes[0].getBoundingClientRect();
+  const el = document.elementFromPoint(r.left + r.width / 2 + (VR ? VS.sx : 0), r.top + r.height / 2);
+  const b = el && el.closest ? el.closest('[data-a]') : null;
+  if (b !== gt) { if (gt) hot(gt, false); gt = b; g0 = now; fired = false; if (b) hot(b, true); }
+  const key = gt && gt.closest('.kb'), p = gt && !fired ? Math.max(0, Math.min((now - g0) / (key ? 900 : 1500), 1)) : 0;
+  document.querySelectorAll('.cur').forEach(c => c.style.setProperty('--p', p * 100 + '%'));
+  if (gt && p >= 1) { if (key) g0 = now + 250; else fired = true; gt.click(); }
+}
+
+/* ---------- Head tilt gestures: right = click, left = play/pause ---------- */
+let ta = true, tt = 0;
+function tilt(now, c) {
+  const e = c.matrixWorld.elements[1];
+  if (Math.abs(e) < 0.2) { ta = true; tt = 0; return; }
+  if (!ta || Math.abs(e) < 0.34) { tt = 0; return; }
+  if (!tt) tt = now;
+  if (now - tt < 250) return;
+  ta = false;
+  if (e < 0) { if (gt) gt.click(); } else A.yp();
+}
+
+/* ---------- Bluetooth gamepad: button 1 clicks, button 2 plays or pauses ---------- */
+let gp = [0, 0];
+function pad() {
+  const g = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(x => x);
+  if (!g) return;
+  [0, 1].forEach(i => {
+    const p = !!(g.buttons[i] && g.buttons[i].pressed);
+    if (p && !gp[i]) { if (i) A.yp(); else if (gt) gt.click(); }
+    gp[i] = p;
+  });
+}
+
+/* ---------- Shared back camera ---------- */
+const CAM = { stream: null, n: 0 };
+async function camGet() {
+  CAM.n++;
+  try {
+    if (!CAM.stream) CAM.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    return CAM.stream;
+  } catch (e) { CAM.n--; throw e; }
+}
+function camRelease() {
+  if (--CAM.n <= 0) { CAM.n = 0; if (CAM.stream) { CAM.stream.getTracks().forEach(t => t.stop()); CAM.stream = null; } }
+}
+
+/* ---------- Views: space or home (live camera) ---------- */
+const P = { bg: new THREE.Color('#02030a'), err: '' };
+let mode = 'space';
+async function setMode(m) {
+  const sc = document.querySelector('a-scene');
+  if (m === 'home' && mode !== 'home') {
+    try {
+      const st = await camGet();
+      document.querySelectorAll('.pv').forEach(v => { v.srcObject = st; v.play().catch(() => {}); });
+      P.err = '';
+    } catch (e) { P.err = (e && e.name) || 'camera error'; return; }
+  }
+  if (m !== 'home' && mode === 'home') {
+    document.querySelectorAll('.pv').forEach(v => { v.srcObject = null; });
+    camRelease();
+  }
+  mode = m;
+  document.getElementById('env').setAttribute('visible', m === 'space');
+  sc.object3D.background = m === 'home' ? null : P.bg;
+  document.body.classList.toggle('pass', m === 'home');
+}
+
+/* ---------- Hand / finger tracking (MediaPipe Hands via back camera) ---------- */
+const HT = { on: false, ready: false, err: '', x: .5, y: .5, pinch: false, wasPinch: false, ht: null, lastClick: 0, hands: null, busy: false, vid: null };
+function handTarget() {
+  const rc = eyes[0].getBoundingClientRect();
+  const el = document.elementFromPoint(rc.left + HT.x * rc.width + (VR ? VS.sx : 0), rc.top + HT.y * rc.height);
+  return el && el.closest ? el.closest('[data-a]') : null;
+}
+function placeHand(visible) {
+  document.querySelectorAll('.hand').forEach(c => {
+    c.style.display = visible ? 'block' : 'none';
+    if (!visible) return;
+    c.style.left = 'calc(' + HT.x * 100 + '% + var(--sx,0px))';
+    c.style.top = HT.y * 100 + '%';
+    c.classList.toggle('pinch', HT.pinch);
+  });
+  const b = visible ? handTarget() : null;
+  if (b !== HT.ht) { if (HT.ht) hot(HT.ht, false); HT.ht = b; if (b) hot(b, true); }
+}
+async function toggleHand() {
+  const btn = document.getElementById('hbtn');
+  if (HT.on) {
+    HT.on = false;
+    HT.pinch = false;
+    HT.wasPinch = false;
+    placeHand(false);
+    if (HT.vid) { HT.vid.srcObject = null; }
+    camRelease();
+    if (btn) btn.textContent = 'Hand: off';
+    return;
+  }
+  if (typeof Hands === 'undefined') { HT.err = 'MediaPipe failed to load'; return; }
+  try {
+    HT.err = '';
+    const st = await camGet();
+    HT.vid = document.getElementById('hvid');
+    HT.vid.srcObject = st;
+    await HT.vid.play().catch(() => {});
+    if (!HT.hands) {
+      HT.hands = new Hands({ locateFile: f => 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/' + f });
+      HT.hands.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.55 });
+      HT.hands.onResults(r => {
+        if (!HT.on) return;
+        const lm = r.multiHandLandmarks && r.multiHandLandmarks[0];
+        if (!lm) { HT.pinch = false; HT.wasPinch = false; placeHand(false); return; }
+        const tip = lm[8], th = lm[4];
+        const nx = 1 - tip.x, ny = tip.y;
+        HT.x += (nx - HT.x) * 0.35;
+        HT.y += (ny - HT.y) * 0.35;
+        const d = Math.hypot(tip.x - th.x, tip.y - th.y);
+        HT.pinch = d < 0.055;
+        placeHand(true);
+        const now = performance.now();
+        if (HT.pinch && !HT.wasPinch && now - HT.lastClick > 320) {
+          HT.lastClick = now;
+          if (HT.ht) HT.ht.click();
+        }
+        HT.wasPinch = HT.pinch;
+      });
+    }
+    HT.on = true;
+    HT.ready = true;
+    if (btn) btn.textContent = 'Hand: on';
+    const loop = async () => {
+      if (!HT.on) return;
+      if (!HT.busy && HT.vid && HT.vid.readyState >= 2) {
+        HT.busy = true;
+        try { await HT.hands.send({ image: HT.vid }); } catch (e) {}
+        HT.busy = false;
+      }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  } catch (e) {
+    HT.err = (e && e.name) || 'camera error';
+    HT.on = false;
+    if (btn) btn.textContent = 'Hand: off';
+  }
+}
+
+/* ---------- Picture settings (saved on the phone) ---------- */
+const VS = { fov: 90, sx: 0 };
+try { Object.assign(VS, JSON.parse(localStorage.getItem('orbit-v') || '{}')); } catch (e) {}
+function updSV() {
+  document.querySelectorAll('.sv').forEach(x => x.textContent = 'view ' + VS.fov + ' | gap ' + VS.sx);
+  try { localStorage.setItem('orbit-v', JSON.stringify(VS)); } catch (e) {}
+}
+
+/* ---------- Status line ---------- */
+setInterval(() => {
+  const d = document.getElementById('diag');
+  document.getElementById('ebtn').textContent = 'View: ' + mode;
+  d.textContent = 'Motion sensor: ' + (S.sensor ? 'working' : 'not detected') +
+    ' | YouTube: ' + (S.ytErr ? 'error ' + S.ytErr + ' (' + (YE[S.ytErr] || 'unknown') + ')' : S.yt ? 'responding' : 'not responding') +
+    ' | Spotify API: ' + (S.spApi ? 'ready' : 'loading') +
+    ' | Hand: ' + (HT.on ? 'tracking' : HT.err ? 'error: ' + HT.err : 'off') +
+    ' | View: ' + mode + (P.err ? ' (camera error: ' + P.err + ')' : '') +
+    ' | ' + (innerWidth > innerHeight ? 'landscape' : 'portrait');
+}, 1000);
+
+/* ---------- Head tracking: phone motion sensors, finger drag as backup ---------- */
+AFRAME.registerComponent('head', {
+  init() {
+    const T = THREE;
+    this.ev = null; this.a0 = null; this.yaw = 0; this.pit = 0;
+    this.q = new T.Quaternion(); this.yq = new T.Quaternion(); this.q0 = new T.Quaternion();
+    this.q1 = new T.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
+    this.eu = new T.Euler(); this.Y = new T.Vector3(0, 1, 0); this.Z = new T.Vector3(0, 0, 1);
+    addEventListener('deviceorientation', e => {
+      if (e.beta != null) { this.ev = e; S.sensor = true; if (this.a0 === null) this.a0 = e.alpha || 0; }
+    });
+    let d = null;
+    addEventListener('pointerdown', e => {
+      if (e.target.closest && e.target.closest('.p,#hud,#hbtn,#ebtn,#fbtn')) return;
+      d = [e.clientX, e.clientY];
+    });
+    addEventListener('pointermove', e => {
+      if (!d) return;
+      this.yaw += (e.clientX - d[0]) * 0.006;
+      if (!this.ev) this.pit = Math.max(-1.4, Math.min(1.4, this.pit + (e.clientY - d[1]) * 0.006));
+      d = [e.clientX, e.clientY];
+    });
+    addEventListener('pointerup', () => { d = null; });
+    window.recenter = () => { this.yaw = 0; this.pit = 0; this.a0 = this.ev ? (this.ev.alpha || 0) : null; };
+  },
+  tick() {
+    const o = this.el.object3D, rad = Math.PI / 180;
+    if (this.ev) {
+      const e = this.ev, ang = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * rad;
+      this.yq.setFromAxisAngle(this.Y, this.yaw);
+      this.eu.set(e.beta * rad, ((e.alpha || 0) - this.a0) * rad, -e.gamma * rad, 'YXZ');
+      this.q.setFromEuler(this.eu);
+      this.q.multiply(this.q1);
+      this.q.multiply(this.q0.setFromAxisAngle(this.Z, -ang));
+      o.quaternion.copy(this.yq).multiply(this.q);
+    } else {
+      this.eu.set(this.pit, this.yaw, 0, 'YXZ');
+      o.quaternion.setFromEuler(this.eu);
+    }
+  }
+});
+
+/* ---------- Stars ---------- */
+AFRAME.registerComponent('stars', {
+  init() {
+    const n = 1800, p = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const u = Math.random() * 2 - 1, a = Math.random() * 6.283, r = Math.sqrt(1 - u * u), d = 30 + Math.random() * 30;
+      p.set([r * Math.cos(a) * d, u * d, r * Math.sin(a) * d], i * 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    this.el.setObject3D('m', new THREE.Points(g, new THREE.PointsMaterial({ color: 0xbfd0ff, size: 0.2 })));
+  }
+});
+
+/* ---------- CSS 3D panels synced to the camera, plus split-screen stereo ---------- */
+AFRAME.registerComponent('css3d', {
+  init() {
+    fill(eyes[0], 'l');
+    const s = this.el;
+    this.tr = new THREE.Matrix4();
+    this.inv = new THREE.Matrix4();
+    const hook = () => {
+      const r = s.renderer, o = r.render.bind(r), V = new THREE.Vector2(), m = new THREE.Matrix4();
+      r.setPixelRatio(1); if (s.resize) s.resize();
+      const cs = [new THREE.PerspectiveCamera(), new THREE.PerspectiveCamera()];
+      cs.forEach(c => c.matrixWorldAutoUpdate = false);
+      r.render = (sc, cam) => {
+        if (!VR) return o(sc, cam);
+        r.getSize(V);
+        const w = V.x / 2, h = V.y;
+        r.setScissorTest(true);
+        cs.forEach((c, i) => {
+          c.fov = cam.fov; c.aspect = w / h; c.near = cam.near; c.far = cam.far;
+          c.updateProjectionMatrix();
+          c.matrixWorld.copy(cam.matrixWorld).multiply(m.makeTranslation((i ? 1 : -1) * IPD / 2, 0, 0));
+          c.matrixWorldInverse.copy(c.matrixWorld).invert();
+          r.setViewport(i * w + (i ? -VS.sx : VS.sx), 0, w, h);
+          r.setScissor(i * w, 0, w, h);
+          o(sc, c);
+        });
+        r.setScissorTest(false);
+        r.setViewport(0, 0, V.x, V.y);
+      };
+    };
+    s.renderStarted ? hook() : s.addEventListener('renderstart', hook);
+  },
+  tock(time) {
+    const c = this.el.camera; if (!c) return;
+    c.updateWorldMatrix(true, false);
+    const want = VR ? VS.fov : 75;
+    if (c.fov !== want) { c.fov = want; c.updateProjectionMatrix(); }
+    eyes[0].style.setProperty('--sx', (VR ? VS.sx : 0) + 'px');
+    eyes[1].style.setProperty('--sx', (VR ? -VS.sx : 0) + 'px');
+    const n = VR ? 2 : 1, H = innerHeight, F = 0.5 * H / Math.tan(c.fov * Math.PI / 360);
+    for (let i = 0; i < n; i++) {
+      const eye = eyes[i], w = eye.clientWidth, cam = eye.firstChild;
+      if (!cam) continue;
+      eye.style.perspective = F + 'px';
+      this.tr.makeTranslation(n > 1 ? (i ? 1 : -1) * IPD / 2 : 0, 0, 0);
+      this.inv.copy(c.matrixWorld).multiply(this.tr).invert();
+      cam.style.transform = `translateZ(${F}px) ${camCSS(this.inv)} translate(${w / 2}px,${H / 2}px)`;
+    }
+    gaze(time); tilt(time, c); pad();
+  }
+});
+</script>
+</body>
+</html>
